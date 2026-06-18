@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Recetario">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mi Recetario</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;font-size:16px}
+.app{max-width:480px;margin:0 auto;padding:0 0 100px}
+.header{padding:1rem 1rem 0.6rem;background:#fff;border-bottom:1px solid #e8e8e4;position:sticky;top:0;z-index:10}
+.header h1{font-size:20px;font-weight:600}
+.header p{font-size:13px;color:#888;margin-top:2px}
+.filters-bar{padding:0.55rem 1rem;background:#fff;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #e8e8e4}
+.filters-bar .label{font-size:12px;color:#888;align-self:center;flex-shrink:0}
+.chip{font-size:12px;padding:4px 11px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;cursor:pointer;white-space:nowrap}
+.chip.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.search-wrap{padding:0.6rem 1rem;background:#fff;border-bottom:1px solid #e8e8e4}
+.search-wrap input{width:100%;font-size:14px;padding:8px 12px;border:1px solid #ddd;border-radius:8px;background:#fafaf8;color:#1a1a1a;outline:none}
+.section-toggle{width:100%;padding:0.7rem 1rem;display:flex;justify-content:space-between;align-items:center;background:#fafaf8;border:none;border-bottom:1px solid #e8e8e4;cursor:pointer;font-size:13px;font-weight:500;color:#444}
+.arrow{transition:transform 0.2s;font-size:11px;color:#888}
+.open .arrow{transform:rotate(180deg)}
+.ing-section{background:#fff;border-bottom:1px solid #e8e8e4;padding:0.5rem 1rem 0.7rem}
+.ing-cat-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px}
+.ing-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.ing-item{display:flex;align-items:center;gap:7px;font-size:13px;color:#aaa;cursor:pointer;padding:4px 0}
+.ing-item input{width:15px;height:15px;cursor:pointer;accent-color:#1a1a1a;flex-shrink:0}
+.ing-item.checked{color:#1a1a1a}
+.recipes-header{padding:0.75rem 1rem 0.25rem;display:flex;justify-content:space-between;align-items:center}
+.recipes-header span{font-size:13px;color:#888}
+.recipes-list{padding:0.25rem 1rem 1rem;display:flex;flex-direction:column;gap:8px}
+.recipe-card{background:#fff;border:1px solid #e8e8e4;border-radius:12px;overflow:hidden}
+.recipe-card.unavailable{opacity:0.4}
+.recipe-header{padding:0.85rem 1rem;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer}
+.recipe-title{font-size:14px;font-weight:500;color:#1a1a1a;flex:1;line-height:1.4}
+.recipe-meta{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;white-space:nowrap;font-weight:500}
+.badge-time{background:#f0f0ec;color:#666}
+.badge-proto{background:#eef6e8;color:#2a5a08}
+.recipe-body{padding:0 1rem 1rem;display:none}
+.recipe-body.open{display:block}
+.missing-note{font-size:12px;color:#b06000;background:#fff8ee;padding:5px 9px;border-radius:6px;margin-bottom:8px}
+.proto-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.proto-chip{font-size:11px;padding:3px 9px;border-radius:20px;background:#f0f0ec;color:#888;border:1px solid #e0e0dc;cursor:pointer}
+.proto-chip.avail{background:#eef6e8;color:#2a5a08;border-color:#b8dda0}
+.proto-chip.selected{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.ing-list-recipe{font-size:13px;color:#666;margin-bottom:0.75rem;line-height:1.6}
+.ing-list-recipe strong{font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:3px}
+.steps-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px}
+.step{display:flex;gap:9px;margin-bottom:9px;align-items:flex-start}
+.step-num{width:22px;height:22px;border-radius:50%;background:#f0f0ec;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#666;flex-shrink:0;margin-top:1px}
+.step-text{font-size:13px;color:#333;line-height:1.5;flex:1}
+.step-time{font-size:11px;color:#888;margin-top:1px}
+.spice-note{font-size:12px;color:#555;background:#fafaf8;border:1px solid #e8e8e4;border-radius:6px;padding:6px 9px;margin-top:8px}
+.empty-state{padding:2rem 1rem;text-align:center;color:#888;font-size:14px;line-height:1.7}
+.chat-btn{position:fixed;bottom:20px;right:20px;width:52px;height:52px;border-radius:50%;background:#1a1a1a;color:#fff;border:none;cursor:pointer;font-size:22px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,0.2)}
+.chat-panel{position:fixed;bottom:82px;right:12px;left:12px;max-width:456px;margin:0 auto;background:#fff;border:1px solid #e8e8e4;border-radius:16px;z-index:99;display:none;flex-direction:column;max-height:58vh;box-shadow:0 8px 24px rgba(0,0,0,0.12)}
+.chat-panel.open{display:flex}
+.chat-header{padding:0.7rem 1rem;border-bottom:1px solid #e8e8e4;display:flex;justify-content:space-between;align-items:center}
+.chat-header span{font-size:14px;font-weight:500}
+.chat-header button{background:none;border:none;cursor:pointer;font-size:18px;color:#888}
+.chat-msgs{flex:1;overflow-y:auto;padding:0.75rem 1rem;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;padding:8px 12px;border-radius:13px;font-size:13px;line-height:1.5}
+.msg-user{background:#1a1a1a;color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+.msg-ai{background:#f5f5f0;color:#1a1a1a;align-self:flex-start;border-bottom-left-radius:3px}
+.msg-ai.loading{color:#aaa}
+.chat-input-row{padding:0.7rem;border-top:1px solid #e8e8e4;display:flex;gap:7px}
+.chat-input-row input{flex:1;font-size:13px;padding:8px 11px;border:1px solid #ddd;border-radius:8px;background:#fafaf8;color:#1a1a1a;outline:none}
+.chat-input-row button{padding:8px 13px;border-radius:8px;background:#1a1a1a;color:#fff;border:none;cursor:pointer;font-size:13px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🍳 Mi recetario</h1>
+    <p id="subtitle">Tildá lo que tenés para ver recetas</p>
+  </div>
+  <div class="filters-bar">
+    <span class="label">Tiempo:</span>
+    <button class="chip active" data-time="all">Todos</button>
+    <button class="chip" data-time="rapido">Rápido &lt;15m</button>
+    <button class="chip" data-time="medio">Medio &lt;30m</button>
+    <button class="chip" data-time="elaborado">Elaborado</button>
+  </div>
+  <div class="filters-bar">
+    <span class="label">Estilo:</span>
+    <button class="chip active" data-estilo="all">Todos</button>
+    <button class="chip" data-estilo="salteado">Salteado</button>
+    <button class="chip" data-estilo="bowl">Bowl</button>
+    <button class="chip" data-estilo="ensalada">Ensalada</button>
+    <button class="chip" data-estilo="pasta">Pasta/arroz</button>
+    <button class="chip" data-estilo="horno">Horno</button>
+  </div>
+  <div class="search-wrap">
+    <input type="text" id="search-input" placeholder="Buscar receta..." oninput="renderRecipes()">
+  </div>
+  <button class="section-toggle open" id="ing-toggle" onclick="toggleIng()">
+    <span>✓ Ingredientes disponibles</span>
+    <span class="arrow">▼</span>
+  </button>
+  <div id="ing-sections"></div>
+  <div class="recipes-header">
+    <span id="recipe-count">–</span>
+    <span id="unavail-count" style="font-size:12px;color:#bbb"></span>
+  </div>
+  <div class="recipes-list" id="recipes-list"></div>
+</div>
+
+<button class="chat-btn" onclick="toggleChat()">💬</button>
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-header">
+    <span>✨ Asistente de cocina</span>
+    <button onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chat-msgs">
+    <div class="msg msg-ai">Hola! Preguntame sobre tiempos, sustituciones o variantes de cualquier receta.</div>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Preguntá algo..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">Enviar</button>
+  </div>
+</div>
+
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js'));
+}
+
+const INGREDIENTS = {
+  "Proteínas": ["Pollo (sin marinar)","Pollo (mostaza)","Pollo (barbacoa)","Pollo (soja y miel)","Pollo (curry)","Roast beef","Tapa de asado","Atún (lata)","Sardina (lata)","Caballa (lata)","Merluza","Salmón","Solomillo de cerdo","Bondiola"],
+  "Legumbres": ["Garbanzos","Lentejas","Arvejas","Choclo","Porotos colorados","Porotos negros"],
+  "Congelados": ["Cebolla picada","Morrón","Brócoli","Espinaca","Chaucha","Cilantro"],
+  "Frescos": ["Huevo","Tomate","Zanahoria","Berenjena","Zapallito","Calabaza","Remolacha","Ajo","Puerro","Limón"],
+  "Secos": ["Arroz","Pasta","Quinoa","Cuscús"],
+  "Salsas": ["Sriracha","Tahini"],
+  "Especias": ["Pimentón ahumado","Pimentón dulce","Comino","Curry","Pimienta cayena","Pimienta de Jamaica","Sumac","Zaatar","Five spice","Shichimi togarashi","Sal","Pimienta"],
+  "Otros": ["Aceite de oliva"]
+};
+
+const PROTO_GROUPS = {
+  pollo:["Pollo (sin marinar)","Pollo (mostaza)","Pollo (barbacoa)","Pollo (soja y miel)","Pollo (curry)"],
+  carne:["Roast beef","Tapa de asado","Solomillo de cerdo","Bondiola"],
+  pescado:["Merluza","Salmón"],
+  lata:["Atún (lata)","Sardina (lata)","Caballa (lata)"],
+  legumbre:["Garbanzos","Lentejas","Arvejas","Porotos colorados","Porotos negros"],
+  huevo:["Huevo"]
+};
+
+const TEMPLATES = [
+  {id:1,titulo:"Salteado tipo risotto con {proto} y arroz",estilo:"salteado",time:"medio",mins:25,protosCompat:["pollo","carne","lata"],baseReq:["Arroz","Cebolla picada","Aceite de oliva"],optsBase:["Morrón","Ajo","Pimentón ahumado","Cilantro"],especias:"Pimentón ahumado + comino, o curry si es pollo marinado",pasos:[{d:"Calentar aceite. Saltear cebolla (y morrón si tenés) hasta ablandar.",min:4},{d:"Agregar {proto} en cubos y sellar 2-3 min.",min:3},{d:"Incorporar arroz crudo, saltear 1 min para que tome sabor.",min:1},{d:"Cubrir con doble de agua caliente. Revolver, tapar y cocinar a fuego medio.",min:15},{d:"Ajustar sal, especias y cilantro si tenés.",min:2}]},
+  {id:2,titulo:"Bowl de {proto} con zaatar y limón",estilo:"bowl",time:"rapido",mins:12,protosCompat:["pollo","carne","lata","legumbre"],baseReq:["Aceite de oliva","Limón"],optsBase:["Tomate","Cebolla picada","Zaatar","Ajo"],especias:"Zaatar generoso + limón. Sumac para más acidez",pasos:[{d:"Calentar aceite. Saltear {proto} 3-4 min hasta dorar.",min:4},{d:"Agregar zaatar, sal y pimienta.",min:1},{d:"Servir sobre tomate y cebolla picada. Chorrito de limón.",min:2}]},
+  {id:3,titulo:"Ensalada fría de {proto} con legumbres",estilo:"ensalada",time:"rapido",mins:10,protosCompat:["lata","pollo","carne","legumbre"],baseReq:["Aceite de oliva","Limón"],optsBase:["Tomate","Cebolla picada","Zaatar","Sumac","Pimentón ahumado"],especias:"Sumac o zaatar + limón + aceite como vinagreta",pasos:[{d:"Escurrir legumbres. Cortar tomate y cebolla.",min:3},{d:"Desmenuzar o cortar {proto}. Mezclar todo.",min:2},{d:"Condimentar con aceite, limón, sumac o zaatar, sal y pimienta.",min:2}]},
+  {id:4,titulo:"Pasta rápida con {proto} y pimentón",estilo:"pasta",time:"medio",mins:20,protosCompat:["lata","pollo","carne"],baseReq:["Pasta","Aceite de oliva","Ajo"],optsBase:["Tomate","Morrón","Pimentón ahumado","Pimienta cayena","Limón"],especias:"Pimentón ahumado + cayena. Shichimi para versión asiática",pasos:[{d:"Cocinar pasta al dente. Reservar ½ taza del agua.",min:10},{d:"Dorar ajo laminado 1 min. Agregar pimentón.",min:2},{d:"Incorporar {proto} y calentar 3 min.",min:3},{d:"Mezclar con pasta y agua de cocción. Limón.",min:2}]},
+  {id:5,titulo:"Salteado asiático de {proto} con shichimi",estilo:"salteado",time:"rapido",mins:12,protosCompat:["pollo","carne","pescado","lata"],baseReq:["Aceite de oliva","Shichimi togarashi"],optsBase:["Brócoli","Espinaca","Morrón","Ajo","Arroz","Sriracha"],especias:"Shichimi + ajo. Con pollo soja-miel queda espectacular",pasos:[{d:"Aceite fuerte, ajo 30 seg. Verduras congeladas 4-5 min.",min:5},{d:"Agregar {proto}, saltear 3 min.",min:3},{d:"Shichimi generoso. Sriracha si querés picante.",min:1}]},
+  {id:6,titulo:"Bowl de quinoa con {proto} y sumac",estilo:"bowl",time:"medio",mins:20,protosCompat:["pollo","carne","lata","legumbre","pescado"],baseReq:["Quinoa","Aceite de oliva","Limón"],optsBase:["Tomate","Zanahoria","Cebolla picada","Sumac","Zaatar"],especias:"Sumac + limón para el bowl. Zaatar si querés más herbal",pasos:[{d:"Cocinar quinoa con doble de agua, 15 min.",min:15},{d:"Saltear {proto} con aceite y especias 3-4 min.",min:4},{d:"Armar bowl: quinoa de base, {proto} y verduras encima.",min:2},{d:"Aceite de oliva, limón y sumac generoso.",min:1}]},
+  {id:7,titulo:"Cuscús de {proto} con especias árabes",estilo:"bowl",time:"rapido",mins:15,protosCompat:["pollo","carne","lata","legumbre"],baseReq:["Cuscús","Aceite de oliva","Limón"],optsBase:["Zaatar","Sumac","Comino","Tomate","Cebolla picada","Cilantro"],especias:"Zaatar + comino + limón. Sumac al final para acidez",pasos:[{d:"Verter agua hirviendo sobre cuscús, misma proporción. Tapar 5 min.",min:5},{d:"Saltear {proto} con aceite y especias 3-4 min.",min:4},{d:"Esponjar cuscús con tenedor. Mezclar con {proto}.",min:2},{d:"Zaatar, limón y aceite. Ajustar sal.",min:2}]},
+  {id:8,titulo:"Salteado de {proto} con espinaca y ajo",estilo:"salteado",time:"rapido",mins:12,protosCompat:["pollo","carne","huevo","legumbre","pescado"],baseReq:["Espinaca","Ajo","Aceite de oliva"],optsBase:["Huevo","Pimienta cayena","Pimentón dulce","Sriracha"],especias:"Pimentón dulce + cayena. Sriracha al final",pasos:[{d:"Aceite caliente, ajo picado 1 min.",min:1},{d:"Espinaca congelada, tapar 3-4 min.",min:4},{d:"Incorporar {proto}, saltear 3 min.",min:3},{d:"Condimentar con pimentón, sal. Sriracha si querés.",min:1}]},
+  {id:9,titulo:"Ensalada tibia de lentejas con {proto}",estilo:"ensalada",time:"rapido",mins:10,protosCompat:["lata","pollo","carne","huevo"],baseReq:["Lentejas","Aceite de oliva","Limón","Sumac"],optsBase:["Zanahoria","Cebolla picada","Tomate","Pimienta de Jamaica"],especias:"Sumac + limón es el corazón. Pimienta de Jamaica suma complejidad",pasos:[{d:"Saltear zanahoria rallada y cebolla con aceite, 4 min.",min:4},{d:"Agregar lentejas escurridas, 2 min.",min:2},{d:"Incorporar {proto}.",min:1},{d:"Sumac abundante, limón, aceite y sal.",min:2}]},
+  {id:10,titulo:"Garbanzos picantes con {proto}",estilo:"salteado",time:"rapido",mins:12,protosCompat:["pollo","carne","lata","huevo"],baseReq:["Garbanzos","Aceite de oliva","Ajo"],optsBase:["Pimienta cayena","Comino","Pimentón ahumado","Tomate","Limón","Cilantro","Sriracha"],especias:"Comino + cayena + pimentón ahumado. Sriracha para más potencia",pasos:[{d:"Aceite, ajo y comino 1 min. Pimentón y cayena 30 seg.",min:2},{d:"Garbanzos escurridos, saltear 4 min hasta dorar.",min:4},{d:"Agregar {proto}, 3 min.",min:3},{d:"Tomate, limón, cilantro. Ajustar sal.",min:2}]},
+  {id:11,titulo:"Arroz salteado con {proto} y verduras",estilo:"pasta",time:"medio",mins:22,protosCompat:["pollo","carne","lata","huevo","legumbre"],baseReq:["Arroz","Aceite de oliva","Cebolla picada"],optsBase:["Morrón","Choclo","Chaucha","Zanahoria","Pimentón ahumado","Ajo"],especias:"Pimentón ahumado + comino para versión latina. Five spice para versión asiática",pasos:[{d:"Cocinar arroz por separado, 15 min.",min:15},{d:"Saltear cebolla, morrón y ajo, 5 min.",min:5},{d:"Incorporar {proto} y verduras restantes, 4 min.",min:4},{d:"Mezclar con arroz, saltear 1 min.",min:1}]},
+  {id:12,titulo:"Bowl de {proto} con brócoli y five spice",estilo:"bowl",time:"medio",mins:18,protosCompat:["pollo","carne","pescado","lata"],baseReq:["Brócoli","Aceite de oliva","Five spice"],optsBase:["Arroz","Quinoa","Ajo","Sriracha","Shichimi togarashi"],especias:"Five spice + ajo. Shichimi al final. Sriracha para picante",pasos:[{d:"Cocinar arroz o quinoa si querés base, 15 min.",min:15},{d:"Aceite, ajo, brócoli congelado tapado 5 min.",min:5},{d:"Agregar {proto} y five spice, saltear 3-4 min.",min:4},{d:"Sriracha y shichimi al gusto.",min:1}]},
+  {id:13,titulo:"Berenjena asada con {proto} y zaatar",estilo:"horno",time:"elaborado",mins:35,protosCompat:["pollo","carne","legumbre","lata"],baseReq:["Berenjena","Aceite de oliva","Zaatar"],optsBase:["Garbanzos","Tomate","Limón","Tahini","Ajo","Sumac"],especias:"Zaatar + sumac sobre la berenjena. Tahini como salsa",pasos:[{d:"Cubos de berenjena, salar 10 min, secar.",min:10},{d:"Mezclar con aceite y zaatar. Hornear 200° 20-25 min.",min:25},{d:"Calentar {proto} con ajo y especias.",min:5},{d:"Plato: berenjena + {proto} + limón. Tahini encima.",min:2}]},
+  {id:14,titulo:"Calabaza asada con {proto} y especias cálidas",estilo:"horno",time:"elaborado",mins:40,protosCompat:["pollo","carne","legumbre"],baseReq:["Calabaza","Aceite de oliva"],optsBase:["Pimienta de Jamaica","Comino","Curry","Pimentón ahumado","Ajo"],especias:"Pimienta de Jamaica + comino es el combo estrella",pasos:[{d:"Cubos de calabaza con aceite, sal y especias.",min:5},{d:"Hornear 200° por 25-30 min.",min:30},{d:"Saltear {proto} con ajo y especias 4 min.",min:4},{d:"Calabaza de base, {proto} encima.",min:1}]},
+  {id:15,titulo:"Revuelto de huevo con {proto} y verduras",estilo:"salteado",time:"rapido",mins:10,protosCompat:["lata","pollo","carne","legumbre"],baseReq:["Huevo","Aceite de oliva"],optsBase:["Espinaca","Morrón","Cebolla picada","Tomate","Pimentón dulce","Sriracha"],especias:"Pimentón dulce + pimienta. Sriracha encima",pasos:[{d:"Saltear cebolla y morrón con aceite, 3 min.",min:3},{d:"Agregar {proto} y verduras, 2-3 min.",min:3},{d:"Huevos batidos, revolver hasta cocinar.",min:3},{d:"Pimentón, sal. Sriracha al servir.",min:1}]},
+  {id:16,titulo:"Ensalada de remolacha con {proto} y sumac",estilo:"ensalada",time:"rapido",mins:8,protosCompat:["lata","pollo","carne","legumbre"],baseReq:["Remolacha","Aceite de oliva","Sumac","Limón"],optsBase:["Cebolla picada","Tomate","Tahini","Zaatar"],especias:"Sumac es fundamental. Tahini como salsa si tenés",pasos:[{d:"Remolacha en cubos con cebolla picada.",min:2},{d:"Agregar {proto} escurrido o cortado.",min:1},{d:"Sumac, aceite, limón y sal. Mezclar.",min:2},{d:"Tahini encima si tenés.",min:1}]},
+  {id:17,titulo:"Morrón y cebolla salteados con {proto}",estilo:"salteado",time:"rapido",mins:14,protosCompat:["pollo","carne","lata","legumbre"],baseReq:["Morrón","Cebolla picada","Aceite de oliva"],optsBase:["Ajo","Pimentón ahumado","Comino","Pimienta cayena","Arroz","Cuscús"],especias:"Pimentón ahumado + comino. Cayena para picante",pasos:[{d:"Aceite, cebolla y ajo 2 min.",min:2},{d:"Morrón, saltear 5 min hasta ablandar.",min:5},{d:"Incorporar {proto} y especias, 4 min.",min:4},{d:"Servir solo o sobre arroz/cuscús.",min:1}]},
+  {id:18,titulo:"Porotos con {proto} y comino",estilo:"bowl",time:"rapido",mins:12,protosCompat:["pollo","carne","lata","huevo"],baseReq:["Aceite de oliva","Ajo","Comino"],optsBase:["Porotos colorados","Porotos negros","Cebolla picada","Pimentón ahumado","Pimienta cayena","Cilantro","Limón","Arroz"],especias:"Comino + pimentón ahumado es el alma de los porotos",pasos:[{d:"Saltear cebolla y ajo, 3 min.",min:3},{d:"Porotos escurridos, comino y pimentón, 3 min.",min:3},{d:"Agregar {proto}, 3 min.",min:3},{d:"Cilantro y limón. Servir con arroz.",min:1}]},
+  {id:19,titulo:"Zanahoria y chaucha con {proto}",estilo:"salteado",time:"rapido",mins:14,protosCompat:["pollo","carne","lata","legumbre","pescado"],baseReq:["Zanahoria","Chaucha","Aceite de oliva"],optsBase:["Ajo","Pimentón dulce","Comino","Five spice","Shichimi togarashi"],especias:"Five spice para lo asiático. Pimentón + comino para lo latino",pasos:[{d:"Aceite caliente, ajo 1 min.",min:1},{d:"Zanahoria en rodajas y chaucha congelada, 6-7 min.",min:7},{d:"Incorporar {proto} y especias, 3-4 min.",min:4},{d:"Ajustar sal. Servir solo o con arroz.",min:1}]},
+  {id:20,titulo:"Ensalada de quinoa con {proto} y limón",estilo:"ensalada",time:"medio",mins:20,protosCompat:["lata","pollo","carne","legumbre","huevo"],baseReq:["Quinoa","Aceite de oliva","Limón"],optsBase:["Tomate","Cebolla picada","Zaatar","Sumac","Zanahoria"],especias:"Zaatar + limón + aceite es la vinagreta perfecta para quinoa",pasos:[{d:"Cocinar quinoa 15 min. Enfriar un poco.",min:15},{d:"Preparar {proto}: escurrir si es lata, calentar si no.",min:3},{d:"Mezclar quinoa, {proto}, tomate y cebolla.",min:2},{d:"Zaatar, limón, aceite. Ajustar sal.",min:2}]},
+  {id:21,titulo:"Zapallito relleno con {proto} al horno",estilo:"horno",time:"elaborado",mins:35,protosCompat:["pollo","carne","lata","legumbre"],baseReq:["Zapallito","Aceite de oliva"],optsBase:["Cebolla picada","Tomate","Pimentón ahumado","Comino","Ajo","Arroz"],especias:"Pimentón ahumado + comino para el relleno",pasos:[{d:"Cortar zapallitos al medio, ahuecar. Hornear cáscaras 10 min a 180°.",min:10},{d:"Saltear cebolla, ajo y el interior extraído 4 min.",min:4},{d:"Agregar {proto} y especias, 2 min.",min:2},{d:"Rellenar y hornear 15-20 min más.",min:18}]},
+  {id:22,titulo:"Burrito bowl de {proto} con arroz y choclo",estilo:"bowl",time:"medio",mins:22,protosCompat:["pollo","carne","lata","legumbre"],baseReq:["Arroz","Choclo","Aceite de oliva"],optsBase:["Morrón","Cebolla picada","Pimentón ahumado","Comino","Pimienta cayena","Sriracha","Limón"],especias:"Pimentón ahumado + comino + cayena = perfil tex-mex",pasos:[{d:"Cocinar arroz 15 min.",min:15},{d:"Saltear cebolla, morrón y choclo con especias, 5 min.",min:5},{d:"Agregar {proto}, 3 min.",min:3},{d:"Bowl: arroz de base, mezcla encima. Limón y sriracha.",min:1}]},
+  {id:23,titulo:"Tahini bowl con {proto}",estilo:"bowl",time:"rapido",mins:12,protosCompat:["pollo","lata","legumbre","pescado"],baseReq:["Tahini","Limón","Aceite de oliva"],optsBase:["Garbanzos","Zaatar","Sumac","Tomate","Ajo","Cebolla picada"],especias:"Zaatar sobre todo. El tahini con limón y ajo hace la salsa",pasos:[{d:"Mezclar tahini con limón, ajo rallado y agua hasta salsa fluida.",min:2},{d:"Calentar {proto} con aceite y zaatar 3-4 min.",min:4},{d:"Armar bowl: verduras de base, {proto} encima.",min:2},{d:"Salsa de tahini. Sumac y aceite al final.",min:1}]},
+  {id:24,titulo:"Puerro salteado con {proto} y cuscús",estilo:"pasta",time:"medio",mins:18,protosCompat:["pollo","carne","lata","pescado"],baseReq:["Puerro","Cuscús","Aceite de oliva"],optsBase:["Ajo","Pimienta de Jamaica","Pimentón dulce","Limón"],especias:"Pimienta de Jamaica + pimentón dulce, suave y aromático",pasos:[{d:"Cuscús con agua hirviendo, tapar 5 min.",min:5},{d:"Saltear puerro en rodajas con aceite y ajo, 6-7 min.",min:7},{d:"Agregar {proto} y especias, 3-4 min.",min:4},{d:"Mezclar con cuscús. Limón al final.",min:1}]},
+  {id:25,titulo:"Ensalada de arvejas con {proto}",estilo:"ensalada",time:"rapido",mins:8,protosCompat:["lata","pollo","legumbre","huevo"],baseReq:["Arvejas","Aceite de oliva","Limón"],optsBase:["Tomate","Cebolla picada","Zaatar","Sumac","Zanahoria"],especias:"Zaatar + limón. Ligero y fresco",pasos:[{d:"Escurrir arvejas. Cortar tomate y zanahoria.",min:2},{d:"Preparar {proto}: escurrir o cortar.",min:1},{d:"Mezclar todo. Aceite, limón, zaatar, sal y pimienta.",min:2}]},
+  {id:26,titulo:"Salteado picante de {proto} con sriracha",estilo:"salteado",time:"rapido",mins:12,protosCompat:["pollo","carne","lata","pescado"],baseReq:["Sriracha","Aceite de oliva","Ajo"],optsBase:["Brócoli","Espinaca","Morrón","Cebolla picada","Arroz","Shichimi togarashi"],especias:"Sriracha + ajo es la base. Shichimi para más dimensión",pasos:[{d:"Aceite caliente, ajo 30 seg. Verduras 4-5 min.",min:5},{d:"Agregar {proto}, saltear 3 min.",min:3},{d:"Sriracha al gusto, mezclar 1 min.",min:1},{d:"Servir solo o con arroz.",min:1}]}
+];
+
+function getProtoGroup(name){
+  for(const [g,items] of Object.entries(PROTO_GROUPS)) if(items.includes(name)) return g;
+  return null;
+}
+
+const STORAGE_KEY = 'recetario-checked-v1';
+const checked = {};
+const savedRaw = localStorage.getItem(STORAGE_KEY);
+const saved = savedRaw ? JSON.parse(savedRaw) : null;
+Object.values(INGREDIENTS).flat().forEach(i => checked[i] = saved ? (saved[i] !== undefined ? saved[i] : true) : true);
+
+function saveChecked(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(checked)); }
+
+let activeTime='all', activeEstilo='all', openCards=new Set();
+
+function toggleIng(){
+  const btn=document.getElementById('ing-toggle');
+  const sec=document.getElementById('ing-sections');
+  btn.classList.toggle('open');
+  sec.style.display=sec.style.display==='none'?'':'none';
+}
+
+function renderIngredients(){
+  const container=document.getElementById('ing-sections');
+  container.innerHTML='';
+  for(const [cat,items] of Object.entries(INGREDIENTS)){
+    const sec=document.createElement('div'); sec.className='ing-section';
+    sec.innerHTML='<div class="ing-cat-title">'+cat+'</div>';
+    const grid=document.createElement('div'); grid.className='ing-grid';
+    items.forEach(item=>{
+      const div=document.createElement('div');
+      div.className='ing-item'+(checked[item]?' checked':'');
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=checked[item];
+      cb.onchange=()=>{ checked[item]=cb.checked; div.className='ing-item'+(cb.checked?' checked':''); saveChecked(); renderRecipes(); };
+      const lbl=document.createElement('span'); lbl.textContent=item;
+      div.appendChild(cb); div.appendChild(lbl);
+      div.onclick=(e)=>{ if(e.target!==cb){cb.checked=!cb.checked;cb.onchange();} };
+      grid.appendChild(div);
+    });
+    sec.appendChild(grid); container.appendChild(sec);
+  }
+}
+
+function getCompatibleProtos(tmpl){
+  const avail=Object.keys(checked).filter(k=>checked[k]);
+  const compat=[];
+  for(const [grp,items] of Object.entries(PROTO_GROUPS)){
+    if(tmpl.protosCompat.includes(grp)) items.forEach(p=>{ if(avail.includes(p)&&!compat.includes(p)) compat.push(p); });
+  }
+  if(tmpl.protosCompat.includes('legumbre')){
+    ['Garbanzos','Lentejas','Arvejas','Porotos colorados','Porotos negros'].forEach(p=>{ if(avail.includes(p)&&!compat.includes(p)) compat.push(p); });
+  }
+  return compat;
+}
+
+function getAllProtos(tmpl){
+  const all=[];
+  for(const [grp,items] of Object.entries(PROTO_GROUPS)){
+    if(tmpl.protosCompat.includes(grp)) items.forEach(p=>{ if(!all.includes(p)) all.push(p); });
+  }
+  if(tmpl.protosCompat.includes('legumbre')){
+    ['Garbanzos','Lentejas','Arvejas','Porotos colorados','Porotos negros'].forEach(p=>{ if(!all.includes(p)) all.push(p); });
+  }
+  return all;
+}
+
+function hasMissingBase(tmpl){
+  const avail=Object.keys(checked).filter(k=>checked[k]);
+  return tmpl.baseReq.filter(i=>!avail.includes(i));
+}
+
+const selectedProto = {};
+
+function renderRecipes(){
+  const search=document.getElementById('search-input').value.toLowerCase();
+  const list=document.getElementById('recipes-list');
+  list.innerHTML=''; openCards=new Set();
+  let available=[], unavailable=[];
+  TEMPLATES.forEach(tmpl=>{
+    if(activeEstilo!=='all'&&tmpl.estilo!==activeEstilo) return;
+    if(activeTime!=='all'&&tmpl.time!==activeTime) return;
+    const title=tmpl.titulo.replace('{proto}','proteína');
+    if(search&&!title.toLowerCase().includes(search)&&!tmpl.estilo.includes(search)) return;
+    const protos=getCompatibleProtos(tmpl);
+    const missing=hasMissingBase(tmpl);
+    if(protos.length>0&&missing.length===0) available.push({tmpl,protos,missing});
+    else unavailable.push({tmpl,protos,missing});
+  });
+  document.getElementById('recipe-count').textContent=available.length+' recetas disponibles';
+  document.getElementById('unavail-count').textContent=unavailable.length?'+ '+unavailable.length+' incompletas':'';
+  document.getElementById('subtitle').textContent=available.length+' recetas · '+Object.keys(checked).filter(k=>checked[k]).length+' ingredientes';
+  if(!available.length&&!unavailable.length){ list.innerHTML='<div class="empty-state">Sin resultados.</div>'; return; }
+  [...available,...unavailable].forEach(({tmpl,protos,missing},idx)=>{
+    const isAvail=missing.length===0&&protos.length>0;
+    const avail=Object.keys(checked).filter(k=>checked[k]);
+    if(!selectedProto[tmpl.id]||!protos.includes(selectedProto[tmpl.id])) selectedProto[tmpl.id]=protos[0]||null;
+    const selProto=selectedProto[tmpl.id]||'—';
+    const displayTitle=tmpl.titulo.replace('{proto}',selProto);
+    const allP=getAllProtos(tmpl);
+    const protoChips=allP.map(p=>{
+      const isAvl=avail.includes(p);
+      const isSel=selProto===p;
+      return '<span class="proto-chip'+(isSel?' selected':isAvl?' avail':'')+'" onclick="pickProto('+tmpl.id+',\''+p.replace(/'/g,"\\'")+'\','+idx+')" >'+p+'</span>';
+    }).join('');
+    const missingNote=missing.length?'<div class="missing-note">⚠️ Te falta: '+missing.join(', ')+'</div>':'';
+    const noProtoNote=protos.length===0&&missing.length===0?'<div class="missing-note">⚠️ No tenés proteínas compatibles tildadas</div>':'';
+    const ingList=[...tmpl.baseReq,...tmpl.optsBase.filter(i=>avail.includes(i))];
+    const stepsHtml=tmpl.pasos.map((p,i)=>'<div class="step"><div class="step-num">'+(i+1)+'</div><div><div class="step-text">'+p.d.replace(/\{proto\}/g,selProto)+'</div><div class="step-time">⏱ '+p.min+' min</div></div></div>').join('');
+    const card=document.createElement('div');
+    card.className='recipe-card'+(isAvail?'':' unavailable');
+    card.id='card-'+idx;
+    card.innerHTML=
+      '<div class="recipe-header" onclick="toggleCard('+idx+')">'+
+        '<div class="recipe-title">'+displayTitle+'</div>'+
+        '<div class="recipe-meta"><span class="badge badge-time">⏱ '+tmpl.mins+'min</span><span class="badge badge-proto">'+tmpl.estilo+'</span></div>'+
+      '</div>'+
+      '<div class="recipe-body" id="cbody-'+idx+'">'+
+        missingNote+noProtoNote+
+        '<div style="margin-bottom:10px"><div style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Proteínas compatibles — tocá para cambiar</div>'+
+        '<div class="proto-chips">'+protoChips+'</div></div>'+
+        '<div class="ing-list-recipe"><strong>Ingredientes</strong>'+ingList.join(', ')+'</div>'+
+        '<div class="steps-title">Preparación</div>'+stepsHtml+
+        '<div class="spice-note">🧂 Especias sugeridas: '+tmpl.especias+'</div>'+
+      '</div>';
+    list.appendChild(card);
+  });
+}
+
+function toggleCard(idx){
+  const body=document.getElementById('cbody-'+idx);
+  if(!body) return;
+  if(openCards.has(idx)){openCards.delete(idx);body.classList.remove('open');}
+  else{openCards.add(idx);body.classList.add('open');}
+}
+
+function pickProto(tmplId, protoName, cardIdx){
+  selectedProto[tmplId]=protoName;
+  renderRecipes();
+  const body=document.getElementById('cbody-'+cardIdx);
+  if(body){openCards.add(cardIdx);body.classList.add('open');}
+}
+
+document.querySelectorAll('[data-time]').forEach(btn=>{
+  btn.onclick=()=>{document.querySelectorAll('[data-time]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');activeTime=btn.dataset.time;renderRecipes();};
+});
+document.querySelectorAll('[data-estilo]').forEach(btn=>{
+  btn.onclick=()=>{document.querySelectorAll('[data-estilo]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');activeEstilo=btn.dataset.estilo;renderRecipes();};
+});
+
+function toggleChat(){document.getElementById('chat-panel').classList.toggle('open');}
+const chatHistory=[];
+async function sendChat(){
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim(); if(!text)return;
+  input.value=''; addMsg(text,'user');
+  const loading=addMsg('Escribiendo...','ai',true);
+  const avail=Object.keys(checked).filter(k=>checked[k]);
+  const sys='Sos un asistente de cocina. Ingredientes disponibles: '+avail.join(', ')+'. Respondé en español rioplatense, conciso, máximo 150 palabras.';
+  chatHistory.push({role:'user',content:text});
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:300,system:sys,messages:chatHistory})});
+    const data=await res.json();
+    const reply=data.content.map(c=>c.text||'').join('');
+    loading.remove();addMsg(reply,'ai');
+    chatHistory.push({role:'assistant',content:reply});
+  }catch(e){loading.remove();addMsg('Error al conectar.','ai');}
+}
+function addMsg(text,role,isLoading=false){
+  const msgs=document.getElementById('chat-msgs');
+  const div=document.createElement('div');
+  div.className='msg msg-'+role+(isLoading?' loading':'');
+  div.textContent=text;msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;return div;
+}
+
+renderIngredients();
+renderRecipes();
+</script>
+</body>
+</html>
